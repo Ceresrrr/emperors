@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>华夏帝王录 | 中国历代皇帝</title>
+    <style>
+        :root {
+            --bg: #1a120b;
+            --card: #241a10;
+            --card-hover: #2d2014;
+            --border: #3d2e1e;
+            --gold: #c9a96e;
+            --gold-light: #e8d5a3;
+            --red: #8b2500;
+            --red-light: #c44d34;
+            --text: #e8dcc8;
+            --text2: #a89880;
+            --text3: #6b5c4a;
+            --accent: #c9a96e;
+            --shadow: 0 4px 24px rgba(0,0,0,0.5);
+            --radius: 12px;
+            --font: 'PingFang SC','Noto Serif SC','STSong','SimSun','Songti SC',serif;
+        }
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{
+            font-family:var(--font);
+            background:var(--bg);
+            background-image: radial-gradient(ellipse at top, #2a1f14 0%, #1a120b 70%);
+            color:var(--text);
+            min-height:100vh;
+            display:flex;justify-content:center;
+            padding-bottom:60px;
+        }
+        .app{width:100%;max-width:900px;padding:0 16px;display:flex;flex-direction:column;gap:14px;padding-top:18px;}
+
+        .header{
+            background:linear-gradient(135deg,#3d1f0a 0%,#5a2d0c 50%,#3d1f0a 100%);
+            border:1px solid var(--gold);
+            border-radius:var(--radius);
+            padding:24px 28px;text-align:center;
+            box-shadow:0 0 40px rgba(201,169,110,0.15);
+            position:relative;overflow:hidden;
+        }
+        .header::before{
+            content:'';position:absolute;inset:0;
+            background:url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M20 2L24 16h14l-11 8 4 13-11-8-11 8 4-13-11-8h14z' fill='%23c9a96e' fill-opacity='0.04'/%3E%3C/svg%3E");
+        }
+        .header h1{font-size:2rem;font-weight:900;color:var(--gold-light);letter-spacing:0.1em;position:relative;}
+        .header .sub{font-size:0.85rem;color:var(--gold);margin-top:4px;opacity:0.8;}
+
+        .stats-bar{
+            display:flex;gap:10px;flex-wrap:wrap;
+        }
+        .stat-badge{
+            flex:1;min-width:80px;
+            background:var(--card);border:1px solid var(--border);
+            border-radius:var(--radius);padding:12px;text-align:center;
+        }
+        .stat-badge .num{font-size:1.4rem;font-weight:900;color:var(--gold);}
+        .stat-badge .lbl{font-size:0.7rem;color:var(--text3);margin-top:2px;}
+
+        .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+        .search-wrap{
+            flex:1;min-width:200px;position:relative;
+        }
+        .search-input{
+            width:100%;padding:10px 16px 10px 40px;
+            border-radius:24px;border:1.5px solid var(--border);
+            background:var(--card);color:var(--text);
+            font-size:0.9rem;font-family:var(--font);
+            transition:all .25s;
+        }
+        .search-input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,169,110,0.15);}
+        .search-icon{
+            position:absolute;left:14px;top:50%;transform:translateY(-50%);
+            font-size:1rem;color:var(--text3);pointer-events:none;
+        }
+        .dynasty-scroll{
+            display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;
+        }
+        .dynasty-scroll::-webkit-scrollbar{display:none;}
+        .dynasty-chip{
+            padding:8px 16px;border-radius:20px;border:1.5px solid var(--border);
+            background:var(--card);color:var(--text2);
+            font-size:0.82rem;font-weight:700;cursor:pointer;
+            white-space:nowrap;font-family:var(--font);
+            transition:all .25s;flex-shrink:0;
+        }
+        .dynasty-chip.active,.dynasty-chip:hover{
+            border-color:var(--gold);background:#3d2e1e;color:var(--gold-light);
+        }
+
+        .emperor-grid{
+            display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+            gap:10px;
+        }
+        .emperor-card{
+            background:var(--card);border:1px solid var(--border);
+            border-radius:var(--radius);padding:16px;
+            cursor:pointer;transition:all .25s;
+            display:flex;gap:14px;align-items:flex-start;
+        }
+        .emperor-card:hover{
+            border-color:var(--gold);box-shadow:var(--shadow);
+            transform:translateY(-2px);
+        }
+        .emp-avatar{
+            width:50px;height:50px;border-radius:50%;
+            background:linear-gradient(135deg,#3d1f0a,#5a2d0c);
+            border:2px solid var(--gold);
+            display:flex;align-items:center;justify-content:center;
+            font-size:1.5rem;flex-shrink:0;
+        }
+        .emp-info{flex:1;min-width:0;}
+        .emp-name{font-size:1rem;font-weight:900;color:var(--gold-light);}
+        .emp-title{font-size:0.73rem;color:var(--gold);margin-top:2px;}
+        .emp-reign{font-size:0.73rem;color:var(--text2);margin-top:2px;}
+        .emp-dynasty{
+            display:inline-block;padding:2px 8px;border-radius:10px;
+            background:var(--border);font-size:0.68rem;color:var(--text3);margin-top:4px;
+        }
+        .empty-state{
+            text-align:center;padding:60px 20px;color:var(--text3);
+        }
+        .empty-state .icon{font-size:3rem;margin-bottom:12px;}
+
+        .modal-overlay{
+            display:none;position:fixed;inset:0;z-index:999;
+            background:rgba(0,0,0,0.75);justify-content:center;align-items:center;
+            padding:20px;
+        }
+        .modal-overlay.show{display:flex;}
+        .modal{
+            background:var(--card);border:1px solid var(--gold);
+            border-radius:var(--radius);padding:28px;
+            max-width:500px;width:100%;max-height:80vh;overflow-y:auto;
+            position:relative;
+            box-shadow:0 0 60px rgba(201,169,110,0.2);
+        }
+        .modal-close{
+            position:absolute;top:12px;right:16px;
+            background:none;border:none;color:var(--text3);
+            font-size:1.5rem;cursor:pointer;
+        }
+        .modal-close:hover{color:var(--gold);}
+        .modal h2{font-size:1.3rem;color:var(--gold-light);margin-bottom:4px;}
+        .modal .dynasty-tag{
+            display:inline-block;padding:3px 10px;border-radius:12px;
+            background:var(--border);font-size:0.75rem;color:var(--gold);margin-bottom:12px;
+        }
+        .modal .info-row{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:0.85rem;}
+        .modal .info-row .label{color:var(--text3);min-width:60px;}
+        .modal .info-row .value{color:var(--text);}
+        .modal .desc{font-size:0.85rem;color:var(--text2);margin-top:14px;line-height:1.7;}
+
+        .footer{text-align:center;font-size:0.73rem;color:var(--text3);padding:20px 0;}
+
+        @media(max-width:500px){
+            .emperor-grid{grid-template-columns:1fr;}
+            .header h1{font-size:1.5rem;}
+            .dynasty-chip{padding:6px 12px;font-size:0.75rem;}
+        }
+        @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+        .emperor-card{animation:fadeIn 0.35s ease;}
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="header">
+        <h1>🐉 华夏帝王录</h1>
+        <div class="sub">中国历代皇帝 · 从夏朝到清朝</div>
+    </div>
+
+    <div class="stats-bar" id="statsBar"></div>
+
+    <div class="toolbar">
+        <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="text" class="search-input" id="searchInput" placeholder="搜索皇帝、庙号、年号…">
+        </div>
+    </div>
+
+    <div class="dynasty-scroll" id="dynastyScroll"></div>
+
+    <div class="emperor-grid" id="emperorGrid"></div>
+    <div class="empty-state" id="emptyState" style="display:none;">
+        <div class="icon">📜</div>
+        <div>未找到匹配的皇帝</div>
+    </div>
+
+    <div class="footer">数据来源：《中国历代帝王年表》· 二十四史 · 仅供参考</div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal" id="modalContent"></div>
+</div>
+
+<script>
+// ================================================================
+// 中国历代皇帝数据（夏朝-清朝，共约 150+ 位主要皇帝）
+// ================================================================
+const dynasties = [
+  {id:'xia',name:'夏朝',period:'约前2070-前1600',color:'#8b6914'},
+  {id:'shang',name:'商朝',period:'前1600-前1046',color:'#9b7423'},
+  {id:'zhou',name:'周朝',period:'前1046-前256',color:'#b8860b'},
+  {id:'qin',name:'秦朝',period:'前221-前206',color:'#c41e3a'},
+  {id:'han',name:'汉朝',period:'前202-220',color:'#8b4513'},
+  {id:'sanguo',name:'三国',period:'220-280',color:'#654321'},
+  {id:'jin',name:'晋朝',period:'266-420',color:'#6b3a2a'},
+  {id:'nanbei',name:'南北朝',period:'420-589',color:'#5c3a1e'},
+  {id:'sui',name:'隋朝',period:'581-618',color:'#8b0000'},
+  {id:'tang',name:'唐朝',period:'618-907',color:'#c9a96e'},
+  {id:'wudai',name:'五代十国',period:'907-960',color:'#7b6c3a'},
+  {id:'song',name:'宋朝',period:'960-1279',color:'#2f4f4f'},
+  {id:'yuan',name:'元朝',period:'1271-1368',color:'#4169e1'},
+  {id:'ming',name:'明朝',period:'1368-1644',color:'#dc143c'},
+  {id:'qing',name:'清朝',period:'1644-1912',color:'#ffd700'},
+];
+
+const emperors = [
+// ============ 夏朝 (约前2070-前1600) 17帝 ============
+{d:'xia',n:'禹',t:'夏禹（大禹）',r:'约前2070-前2060',desc:'夏朝开国君主。治水英雄，划定九州，铸九鼎，受舜禅让。',e:'👑'},
+{d:'xia',n:'启',t:'夏启',r:'约前2060-前2025',desc:'禹之子。废除禅让制，开启"家天下"世袭制。有扈氏不服，启伐之。',e:'🏰'},
+{d:'xia',n:'太康',t:'太康',r:'约前2025-前1996',desc:'启之子。沉迷田猎不理政事，被有穷氏后羿夺取政权。',e:'🏹'},
+{d:'xia',n:'仲康',t:'仲康',r:'约前1996-前1983',desc:'太康之弟。后羿立其为傀儡王。',e:'🎭'},
+{d:'xia',n:'相',t:'相',r:'约前1983-前1955',desc:'仲康之子。被后羿之臣寒浞攻杀。',e:'💀'},
+{d:'xia',n:'少康',t:'少康',r:'约前1932-前1911',desc:'相之子。长大复仇灭寒浞，恢复夏朝，史称"少康中兴"。',e:'🌟'},
+{d:'xia',n:'杼',t:'杼（予）',r:'约前1911-前1894',desc:'少康之子。发明甲矛，征伐东夷，夏朝疆域扩大。',e:'⚔️'},
+{d:'xia',n:'槐',t:'槐（芬）',r:'约前1894-前1868',desc:'杼之子。夏朝稳定发展时期。',e:'🏛️'},
+{d:'xia',n:'芒',t:'芒（荒）',r:'约前1868-前1850',desc:'槐之子。举行沉祭于黄河。',e:'🌊'},
+{d:'xia',n:'泄',t:'泄',r:'约前1850-前1829',desc:'芒之子。对畎夷、白夷等东夷诸部加封爵位。',e:'📜'},
+{d:'xia',n:'不降',t:'不降',r:'约前1829-前1770',desc:'泄之子。夏朝在位最长的君主之一，晚年禅位于弟。',e:'👴'},
+{d:'xia',n:'扃',t:'扃',r:'约前1770-前1749',desc:'不降之弟。受兄禅让即位。',e:'🤝'},
+{d:'xia',n:'廑',t:'廑（胤甲）',r:'约前1749-前1728',desc:'扃之子。夏朝开始衰落。',e:'📉'},
+{d:'xia',n:'孔甲',t:'孔甲',r:'约前1728-前1697',desc:'廑之堂弟。迷信鬼神，淫乱失政，夏朝进一步衰落。',e:'🔮'},
+{d:'xia',n:'皋',t:'皋（昊）',r:'约前1697-前1686',desc:'孔甲之子。在位短暂。',e:'⏳'},
+{d:'xia',n:'发',t:'发（敬）',r:'约前1686-前1667',desc:'皋之子。夏朝末代前最后一位有作为的王。',e:'🛡️'},
+{d:'xia',n:'桀',t:'夏桀（履癸）',r:'约前1618-前1600',desc:'夏朝末代君主。暴虐无道宠妹喜，自比太阳，鸣条之战为商汤所败，夏亡。',e:'💀'},
+// ============ 商朝 (前1600-前1046) 30帝 ============
+{d:'shang',n:'汤',t:'商汤（天乙）',r:'前1600-前1588',desc:'商朝开国君主。灭夏建商，网开一面，仁德治国，任用伊尹为相。',e:'👑'},
+{d:'shang',n:'外丙',t:'外丙（胜）',r:'前1588-前1586',desc:'汤之子。在位仅两年，伊尹摄政。',e:'⏳'},
+{d:'shang',n:'仲壬',t:'仲壬（庸）',r:'前1586-前1582',desc:'外丙之弟。在位四年，伊尹继续辅政。',e:'📋'},
+{d:'shang',n:'太甲',t:'太甲（至）',r:'前1582-前1550',desc:'汤之孙。初不遵汤法被伊尹放逐桐宫，悔过后复位，成为明君。',e:'🔄'},
+{d:'shang',n:'沃丁',t:'沃丁（绚）',r:'前1550-前1525',desc:'太甲之子。伊尹去世，沃丁以天子之礼葬之。',e:'🕊️'},
+{d:'shang',n:'太庚',t:'太庚（辩）',r:'前1525-前1500',desc:'沃丁之弟。商朝平稳发展。',e:'🏛️'},
+{d:'shang',n:'小甲',t:'小甲（高）',r:'前1500-前1483',desc:'太庚之子。商朝开始出现衰微迹象。',e:'📉'},
+{d:'shang',n:'雍己',t:'雍己（佃）',r:'前1483-前1471',desc:'小甲之弟。商朝衰落，诸侯不朝。',e:'😔'},
+{d:'shang',n:'太戊',t:'太戊（密）',r:'前1471-前1396',desc:'雍己之弟。修德治国，重用伊陟，商朝中兴，在位数十年。',e:'🌟'},
+{d:'shang',n:'仲丁',t:'仲丁（庄）',r:'前1396-前1385',desc:'太戊之子。迁都于隞。征伐蓝夷。',e:'🚚'},
+{d:'shang',n:'外壬',t:'外壬（发）',r:'前1385-前1370',desc:'仲丁之弟。商朝再次动荡。',e:'🌪️'},
+{d:'shang',n:'河亶甲',t:'河亶甲（整）',r:'前1370-前1361',desc:'外壬之弟。迁都于相。对外征伐。',e:'⚔️'},
+{d:'shang',n:'祖乙',t:'祖乙（滕）',r:'前1361-前1342',desc:'河亶甲之子。迁都于庇，任用巫贤，商朝再度中兴。',e:'🌟'},
+{d:'shang',n:'祖辛',t:'祖辛（旦）',r:'前1342-前1328',desc:'祖乙之子。平稳时期。',e:'🏛️'},
+{d:'shang',n:'沃甲',t:'沃甲（踰）',r:'前1328-前1308',desc:'祖辛之弟。继续维持商朝稳定。',e:'🤝'},
+{d:'shang',n:'祖丁',t:'祖丁（新）',r:'前1308-前1299',desc:'祖辛之子。商朝开始衰落。',e:'📉'},
+{d:'shang',n:'南庚',t:'南庚（更）',r:'前1299-前1293',desc:'沃甲之子。迁都于奄。',e:'🚚'},
+{d:'shang',n:'阳甲',t:'阳甲（和）',r:'前1293-前1286',desc:'祖丁之子。商朝内乱频发。',e:'🌪️'},
+{d:'shang',n:'盘庚',t:'盘庚（旬）',r:'前1300-前1273',desc:'阳甲之弟。迁都于殷（安阳），商朝中兴，此后商亦称殷商。',e:'🏗️'},
+{d:'shang',n:'小辛',t:'小辛（颂）',r:'前1273-前1252',desc:'盘庚之弟。商朝复衰。',e:'📉'},
+{d:'shang',n:'小乙',t:'小乙（敛）',r:'前1252-前1226',desc:'小辛之弟。武丁之父，让武丁民间劳作以知民苦。',e:'👨‍🌾'},
+{d:'shang',n:'武丁',t:'武丁（昭）',r:'前1250-前1192',desc:'商朝极盛时期。征伐四方，任用傅说为相，"武丁中兴"。',e:'⚔️'},
+{d:'shang',n:'祖庚',t:'祖庚（曜）',r:'前1192-前1181',desc:'武丁之子。继续维持商朝强盛。',e:'🏛️'},
+{d:'shang',n:'祖甲',t:'祖甲（载）',r:'前1181-前1148',desc:'祖庚之弟。修订历法，征伐西戎。',e:'📅'},
+{d:'shang',n:'廪辛',t:'廪辛（先）',r:'前1148-前1142',desc:'祖甲之子。在位短暂。',e:'⏳'},
+{d:'shang',n:'庚丁',t:'庚丁（嚣）',r:'前1142-前1134',desc:'廪辛之弟。征伐羌方。',e:'⚔️'},
+{d:'shang',n:'武乙',t:'武乙（瞿）',r:'前1147-前1113',desc:'庚丁之子。侮慢神祇，被雷击而死。',e:'⚡'},
+{d:'shang',n:'太丁',t:'太丁（托）',r:'前1112-前1102',desc:'武乙之子。征伐归国，晚年周国开始崛起。',e:'👀'},
+{d:'shang',n:'帝乙',t:'帝乙（羡）',r:'前1101-前1076',desc:'太丁之子。嫁妹与周文王，商周和亲。',e:'🤝'},
+{d:'shang',n:'纣',t:'帝辛（纣王）',r:'前1075-前1046',desc:'商朝末代君主。牧野之战败于周武王，自焚于鹿台。',e:'💀'},
+// ============ 西周 (前1046-前771) 12王 ============
+{d:'zhou',n:'发',t:'周武王姬发',r:'前1046-前1043',desc:'灭商建周。牧野之战大胜，分封诸侯，定都镐京。',e:'👑'},
+{d:'zhou',n:'诵',t:'周成王姬诵',r:'前1043-前1021',desc:'武王之子。年幼即位，周公旦摄政，平定三监之乱，营建东都洛邑。',e:'👶'},
+{d:'zhou',n:'钊',t:'周康王姬钊',r:'前1021-前996',desc:'成王之子。"成康之治"，四十余年不用刑罚，天下安宁。',e:'🕊️'},
+{d:'zhou',n:'瑕',t:'周昭王姬瑕',r:'前996-前977',desc:'康王之子。南征荆楚，渡汉水时船坏溺死，周朝开始衰落。',e:'🌊'},
+{d:'zhou',n:'满',t:'周穆王姬满',r:'前977-前922',desc:'昭王之子。西巡昆仑会见西王母，征伐犬戎，作《吕刑》。',e:'🐎'},
+{d:'zhou',n:'繄扈',t:'周共王姬繄扈',r:'前922-前900',desc:'穆王之子。灭密国。',e:'🏛️'},
+{d:'zhou',n:'囏',t:'周懿王姬囏',r:'前900-前892',desc:'共王之子。王室衰落，迁都犬丘。',e:'📉'},
+{d:'zhou',n:'辟方',t:'周孝王姬辟方',r:'前892-前886',desc:'懿王之叔。非子养马有功，封于秦。',e:'🐴'},
+{d:'zhou',n:'燮',t:'周夷王姬燮',r:'前886-前878',desc:'懿王之子。烹杀齐哀公，诸侯离心。',e:'🍳'},
+{d:'zhou',n:'胡',t:'周厉王姬胡',r:'前878-前841',desc:'暴虐专利，引发国人暴动，被驱逐至彘。共和行政开始。',e:'💀'},
+{d:'zhou',n:'静',t:'周宣王姬静',r:'前827-前782',desc:'厉王之子。"宣王中兴"，征伐猃狁、荆蛮，但后期干涉鲁政引发诸侯不满。',e:'🌟'},
+{d:'zhou',n:'宫湦',t:'周幽王姬宫湦',r:'前782-前771',desc:'末代西周王。烽火戏诸侯，宠褒姒，废太子，犬戎攻破镐京，西周亡。',e:'💀'},
+// ============ 东周 (前770-前256) 25王 ============
+{d:'zhou',n:'宜臼',t:'周平王姬宜臼',r:'前770-前720',desc:'幽王之子。迁都洛邑，开启东周（春秋）时代。',e:'🚚'},
+{d:'zhou',n:'林',t:'周桓王姬林',r:'前720-前697',desc:'平王之孙。繻葛之战被郑国打败，王室威信扫地。',e:'⚔️'},
+{d:'zhou',n:'佗',t:'周庄王姬佗',r:'前697-前682',desc:'桓王之子。平定王子克之乱。',e:'🌪️'},
+{d:'zhou',n:'胡齐',t:'周僖王姬胡齐',r:'前682-前677',desc:'庄王之子。齐桓公开始称霸。',e:'👀'},
+{d:'zhou',n:'阆',t:'周惠王姬阆',r:'前677-前652',desc:'僖王之子。被王子颓之乱驱逐，后复位。',e:'🔄'},
+{d:'zhou',n:'郑',t:'周襄王姬郑',r:'前652-前619',desc:'惠王之子。王子带之乱被晋文公平定。',e:'🆘'},
+{d:'zhou',n:'壬臣',t:'周顷王姬壬臣',r:'前619-前613',desc:'襄王之子。王室财政困难。',e:'💰'},
+{d:'zhou',n:'班',t:'周匡王姬班',r:'前613-前607',desc:'顷王之子。在位短暂。',e:'⏳'},
+{d:'zhou',n:'瑜',t:'周定王姬瑜',r:'前607-前586',desc:'匡王之弟。楚庄王问鼎中原。',e:'🔔'},
+{d:'zhou',n:'夷',t:'周简王姬夷',r:'前586-前572',desc:'定王之子。晋楚争霸时期。',e:'⚔️'},
+{d:'zhou',n:'泄心',t:'周灵王姬泄心',r:'前572-前545',desc:'简王之子。孔子出生（前551年）。',e:'👶'},
+{d:'zhou',n:'贵',t:'周景王姬贵',r:'前545-前520',desc:'灵王之子。铸造大钱，王子朝之乱。',e:'🪙'},
+{d:'zhou',n:'猛',t:'周悼王姬猛',r:'前520',desc:'景王之子。即位当年被王子朝杀害。',e:'💀'},
+{d:'zhou',n:'匄',t:'周敬王姬匄',r:'前520-前476',desc:'悼王之弟。平定王子朝之乱，春秋时代结束。',e:'⚔️'},
+{d:'zhou',n:'仁',t:'周元王姬仁',r:'前476-前469',desc:'敬王之子。战国时代开始。',e:'🔀'},
+{d:'zhou',n:'介',t:'周贞定王姬介',r:'前469-前441',desc:'元王之子。三家灭智伯。',e:'👀'},
+{d:'zhou',n:'去疾',t:'周哀王姬去疾',r:'前441',desc:'贞定王之子。即位三月被弟叔袭杀。',e:'💀'},
+{d:'zhou',n:'叔',t:'周思王姬叔',r:'前441',desc:'哀王之弟。杀兄即位，五月后被弟嵬所杀。',e:'💀'},
+{d:'zhou',n:'嵬',t:'周考王姬嵬',r:'前441-前426',desc:'思王之弟。封弟揭于河南，为西周桓公。',e:'🤝'},
+{d:'zhou',n:'午',t:'周威烈王姬午',r:'前426-前402',desc:'考王之子。正式册封韩赵魏为诸侯，三家分晋。',e:'📜'},
+{d:'zhou',n:'骄',t:'周安王姬骄',r:'前402-前376',desc:'威烈王之子。田氏代齐。',e:'🔄'},
+{d:'zhou',n:'喜',t:'周烈王姬喜',r:'前376-前369',desc:'安王之子。在位短暂。',e:'⏳'},
+{d:'zhou',n:'扁',t:'周显王姬扁',r:'前369-前321',desc:'烈王之弟。商鞅变法于秦。苏秦合纵六国。',e:'👀'},
+{d:'zhou',n:'定',t:'周慎靓王姬定',r:'前321-前315',desc:'显王之子。张仪连横。',e:'🔗'},
+{d:'zhou',n:'延',t:'周赧王姬延',r:'前315-前256',desc:'末代周王。债台高筑，秦灭西周国，赧王死，周朝八百余年终结。',e:'💀'},
+// ============ 秦朝 (前221-前207) 3帝 ============
+{d:'qin',n:'政',t:'秦始皇嬴政',r:'前221-前210',desc:'统一六国，建立中国第一个大一统王朝。书同文车同轨，统一度量衡，修长城，焚书坑儒。',e:'👑'},
+{d:'qin',n:'胡亥',t:'秦二世嬴胡亥',r:'前210-前207',desc:'始皇少子。赵高指鹿为马专权，大修阿房宫，陈胜吴广起义。',e:'💀'},
+{d:'qin',n:'子婴',t:'秦王子婴',r:'前207',desc:'胡亥之侄。诛杀赵高，即位仅46天，刘邦入关，秦亡。',e:'🏳️'},
+// ============ 西汉 (前202-9) 15帝 ============
+{d:'han',n:'邦',t:'汉高祖刘邦',r:'前202-前195',desc:'布衣天子。楚汉相争击败项羽，建立汉朝。白马之盟，休养生息。',e:'👑'},
+{d:'han',n:'盈',t:'汉惠帝刘盈',r:'前195-前188',desc:'高祖之子。仁弱，吕后专政。修建长安城。',e:'😔'},
+{d:'han',n:'恭',t:'前少帝刘恭',r:'前188-前184',desc:'惠帝之子。被吕后废杀。',e:'💀'},
+{d:'han',n:'弘',t:'后少帝刘弘',r:'前184-前180',desc:'惠帝之子。吕后死，被废杀。',e:'💀'},
+{d:'han',n:'恒',t:'汉文帝刘恒',r:'前180-前157',desc:'高祖之子。文景之治开创者，废除肉刑，轻徭薄赋，与民休息。',e:'🌿'},
+{d:'han',n:'启',t:'汉景帝刘启',r:'前157-前141',desc:'文帝之子。平定七国之乱，文景之治顶峰。',e:'⚔️'},
+{d:'han',n:'彻',t:'汉武帝刘彻',r:'前141-前87',desc:'雄才大略。北击匈奴，通西域，独尊儒术，丝绸之路，汉朝极盛。',e:'🐎'},
+{d:'han',n:'弗陵',t:'汉昭帝刘弗陵',r:'前87-前74',desc:'武帝少子。霍光辅政，恢复国力。',e:'👶'},
+{d:'han',n:'贺',t:'废帝刘贺（海昏侯）',r:'前74',desc:'昭帝无子，迎昌邑王刘贺即位。仅27天因荒淫被废。',e:'🗑️'},
+{d:'han',n:'询',t:'汉宣帝刘询',r:'前74-前48',desc:'武帝曾孙。孝宣之治，降服匈奴，设西域都护府。',e:'🌟'},
+{d:'han',n:'奭',t:'汉元帝刘奭',r:'前48-前33',desc:'宣帝之子。昭君出塞。西汉开始衰落。',e:'👰'},
+{d:'han',n:'骜',t:'汉成帝刘骜',r:'前33-前7',desc:'元帝之子。沉迷赵飞燕姐妹，外戚王氏专权。',e:'💃'},
+{d:'han',n:'欣',t:'汉哀帝刘欣',r:'前7-前1',desc:'成帝之侄。断袖之癖典故，王莽开始掌权。',e:'😔'},
+{d:'han',n:'衎',t:'汉平帝刘衎',r:'前1-6',desc:'哀帝堂弟。被王莽毒杀，年仅14岁。',e:'💀'},
+{d:'han',n:'婴',t:'孺子婴刘婴',r:'6-8',desc:'宣帝玄孙。王莽摄政称"假皇帝"，后篡汉建新朝。',e:'👶'},
+// ============ 东汉 (25-220) 14帝 ============
+{d:'han',n:'秀',t:'汉光武帝刘秀',r:'25-57',desc:'东汉开国皇帝。推翻王莽，光武中兴，偃武修文，柔道治国。',e:'👑'},
+{d:'han',n:'庄',t:'汉明帝刘庄',r:'57-75',desc:'光武帝之子。引入佛教（白马寺），明章之治。',e:'🛕'},
+{d:'han',n:'炟',t:'汉章帝刘炟',r:'75-88',desc:'明帝之子。宽厚爱民，班超通西域。明章之治。',e:'🌟'},
+{d:'han',n:'肇',t:'汉和帝刘肇',r:'88-105',desc:'章帝之子。宦官郑众诛窦宪，宦官开始用权。',e:'👀'},
+{d:'han',n:'隆',t:'汉殇帝刘隆',r:'105-106',desc:'和帝之子。即位仅百余日，不满一岁夭折。',e:'👶'},
+{d:'han',n:'祜',t:'汉安帝刘祜',r:'106-125',desc:'章帝之孙。邓太后临朝，西域复叛。',e:'👩‍👦'},
+{d:'han',n:'懿',t:'前少帝刘懿',r:'125',desc:'章帝之孙。即位仅数月病故。',e:'⏳'},
+{d:'han',n:'保',t:'汉顺帝刘保',r:'125-144',desc:'安帝之子。宦官孙程等迎立，宦官封侯始于此。',e:'🔄'},
+{d:'han',n:'炳',t:'汉冲帝刘炳',r:'144-145',desc:'顺帝之子。两岁即位，次年病故。',e:'👶'},
+{d:'han',n:'缵',t:'汉质帝刘缵',r:'145-146',desc:'章帝玄孙。因称梁冀"跋扈将军"被毒杀，时年九岁。',e:'💀'},
+{d:'han',n:'志',t:'汉桓帝刘志',r:'146-168',desc:'章帝曾孙。宦官诛梁冀，党锢之祸开始。',e:'🔒'},
+{d:'han',n:'宏',t:'汉灵帝刘宏',r:'168-189',desc:'章帝玄孙。卖官鬻爵，黄巾起义爆发，东汉名存实亡。',e:'💰'},
+{d:'han',n:'辩',t:'后少帝刘辩',r:'189',desc:'灵帝之子。被董卓废为弘农王，不久被杀。',e:'💀'},
+{d:'han',n:'协',t:'汉献帝刘协',r:'189-220',desc:'灵帝之子。董卓、曹操相继挟持。禅让曹丕，汉朝四百余年终结。',e:'💀'},
+// ============ 三国 (220-280) 11帝 ============
+{d:'sanguo',n:'丕',t:'魏文帝曹丕',r:'220-226',desc:'曹操之子。逼迫汉献帝禅让，建立曹魏。九品中正制。',e:'👑'},
+{d:'sanguo',n:'叡',t:'魏明帝曹叡',r:'226-239',desc:'曹丕之子。抗蜀拒吴。大修洛阳宫殿。',e:'🏗️'},
+{d:'sanguo',n:'芳',t:'魏齐王曹芳',r:'239-254',desc:'曹叡养子。被司马师废黜。',e:'🗑️'},
+{d:'sanguo',n:'髦',t:'高贵乡公曹髦',r:'254-260',desc:'曹丕之孙。"司马昭之心路人皆知"，讨伐司马昭被杀。',e:'💀'},
+{d:'sanguo',n:'奂',t:'魏元帝曹奂',r:'260-265',desc:'曹操之孙。禅让司马炎，曹魏亡。',e:'🏳️'},
+{d:'sanguo',n:'备',t:'蜀汉昭烈帝刘备',r:'221-223',desc:'汉室宗亲。三顾茅庐请诸葛亮，夷陵之战败于陆逊。',e:'🐉'},
+{d:'sanguo',n:'禅',t:'蜀汉后主刘禅',r:'223-263',desc:'刘备之子。乐不思蜀。诸葛亮、姜维相继北伐。蜀亡。',e:'🍷'},
+{d:'sanguo',n:'权',t:'吴大帝孙权',r:'229-252',desc:'继承父兄基业。赤壁之战联合刘备击败曹操。建立东吴。',e:'🚢'},
+{d:'sanguo',n:'亮',t:'吴会稽王孙亮',r:'252-258',desc:'孙权少子。被权臣孙綝废黜。',e:'🗑️'},
+{d:'sanguo',n:'休',t:'吴景帝孙休',r:'258-264',desc:'孙权之子。诛杀孙綝，重视教育。',e:'📚'},
+{d:'sanguo',n:'皓',t:'吴末帝孙皓',r:'264-280',desc:'孙权之孙。暴虐无道，降于晋，三国时代结束。',e:'💀'},
+// ============ 西晋 (266-316) 4帝 ============
+{d:'jin',n:'炎',t:'晋武帝司马炎',r:'266-290',desc:'统一三国。太康之治。羊车巡幸，后宫万人。后期奢靡。',e:'👑'},
+{d:'jin',n:'衷',t:'晋惠帝司马衷',r:'290-306',desc:'武帝之子。"何不食肉糜"。八王之乱，西晋由盛转衰。',e:'🤡'},
+{d:'jin',n:'炽',t:'晋怀帝司马炽',r:'306-313',desc:'武帝之子。八王之乱后期被立。永嘉之乱被刘聪俘虏。',e:'⛓️'},
+{d:'jin',n:'邺',t:'晋愍帝司马邺',r:'313-316',desc:'武帝之孙。长安城破降于刘曜，西晋亡。',e:'💀'},
+// ============ 东晋 (317-420) 11帝 ============
+{d:'jin',n:'睿',t:'晋元帝司马睿',r:'317-323',desc:'司马懿曾孙。王导辅佐渡江建立东晋。"王与马共天下"。',e:'👑'},
+{d:'jin',n:'绍',t:'晋明帝司马绍',r:'323-325',desc:'元帝之子。平定王敦之乱。',e:'⚔️'},
+{d:'jin',n:'衍',t:'晋成帝司马衍',r:'325-342',desc:'明帝之子。苏峻之乱，庾亮专权。',e:'🌪️'},
+{d:'jin',n:'岳',t:'晋康帝司马岳',r:'342-344',desc:'成帝之弟。在位短暂。',e:'⏳'},
+{d:'jin',n:'聃',t:'晋穆帝司马聃',r:'344-361',desc:'康帝之子。桓温北伐，灭成汉。',e:'👶'},
+{d:'jin',n:'丕',t:'晋哀帝司马丕',r:'361-365',desc:'成帝之子。迷信丹药中毒而死。',e:'🧪'},
+{d:'jin',n:'奕',t:'晋废帝司马奕',r:'365-371',desc:'成帝之子。被桓温废为海西公。',e:'🗑️'},
+{d:'jin',n:'昱',t:'晋简文帝司马昱',r:'371-372',desc:'元帝之子。桓温所立，在位仅八个月。',e:'⏳'},
+{d:'jin',n:'曜',t:'晋孝武帝司马曜',r:'372-396',desc:'简文帝之子。淝水之战大败前秦。后被宠妃闷死。',e:'⚔️'},
+{d:'jin',n:'德宗',t:'晋安帝司马德宗',r:'396-418',desc:'孝武帝之子。口不能言，桓玄篡位，刘裕崛起。',e:'🤐'},
+{d:'jin',n:'德文',t:'晋恭帝司马德文',r:'418-420',desc:'安帝之弟。禅让刘裕，东晋亡。',e:'🏳️'},
+// ============ 南北朝——南朝宋 (420-479) 8帝 ============
+{d:'nanbei',n:'裕',t:'宋武帝刘裕',r:'420-422',desc:'南朝宋开国皇帝。寒门出身，气吞万里如虎。北伐灭南燕、后秦。',e:'👑'},
+{d:'nanbei',n:'义符',t:'宋少帝刘义符',r:'422-424',desc:'刘裕之子。游戏无度被废杀。',e:'💀'},
+{d:'nanbei',n:'义隆',t:'宋文帝刘义隆',r:'424-453',desc:'刘裕之子。"元嘉之治"，后被太子刘劭所杀。',e:'🌟'},
+{d:'nanbei',n:'骏',t:'宋孝武帝刘骏',r:'453-464',desc:'刘义隆之子。平定刘劭之乱。猜忌宗室。',e:'⚔️'},
+{d:'nanbei',n:'子业',t:'宋前废帝刘子业',r:'464-465',desc:'刘骏之子。荒淫暴虐，被叔父刘彧所杀。',e:'💀'},
+{d:'nanbei',n:'彧',t:'宋明帝刘彧',r:'465-472',desc:'刘义隆之子。杀侄即位，屠戮宗室。',e:'🗡️'},
+{d:'nanbei',n:'昱',t:'宋后废帝刘昱',r:'472-477',desc:'刘彧之子。暴虐被萧道成派人刺杀。',e:'💀'},
+{d:'nanbei',n:'准',t:'宋顺帝刘准',r:'477-479',desc:'刘彧之子。禅让萧道成，南朝宋亡。死前说"愿生生世世不生于帝王家"。',e:'💀'},
+// ============ 南齐 (479-502) 7帝 ============
+{d:'nanbei',n:'道成',t:'齐高帝萧道成',r:'479-482',desc:'南齐开国皇帝。崇尚节俭，在位短暂。',e:'👑'},
+{d:'nanbei',n:'赜',t:'齐武帝萧赜',r:'482-493',desc:'萧道成之子。"永明之治"。',e:'🌟'},
+{d:'nanbei',n:'昭业',t:'郁林王萧昭业',r:'493-494',desc:'萧赜之孙。荒淫被萧鸾废杀。',e:'💀'},
+{d:'nanbei',n:'昭文',t:'海陵王萧昭文',r:'494',desc:'萧昭业之弟。被萧鸾废杀。',e:'💀'},
+{d:'nanbei',n:'鸾',t:'齐明帝萧鸾',r:'494-498',desc:'萧道成之侄。屠戮宗室。',e:'🗡️'},
+{d:'nanbei',n:'宝卷',t:'东昏侯萧宝卷',r:'498-501',desc:'萧鸾之子。昏庸残暴，被宦官所杀。',e:'💀'},
+{d:'nanbei',n:'宝融',t:'齐和帝萧宝融',r:'501-502',desc:'萧鸾之子。禅让萧衍，南齐亡。',e:'🏳️'},
+// ============ 南梁 (502-557) 4帝 ============
+{d:'nanbei',n:'衍',t:'梁武帝萧衍',r:'502-549',desc:'南梁开国皇帝。在位48年，崇信佛教，四次舍身同泰寺。侯景之乱饿死。',e:'🛕'},
+{d:'nanbei',n:'纲',t:'梁简文帝萧纲',r:'549-551',desc:'萧衍之子。侯景所立，后被废杀。宫体诗代表。',e:'📝'},
+{d:'nanbei',n:'绎',t:'梁元帝萧绎',r:'552-555',desc:'萧衍之子。平定侯景之乱，迁都江陵，后被西魏所杀，焚书14万卷。',e:'📚'},
+{d:'nanbei',n:'方智',t:'梁敬帝萧方智',r:'555-557',desc:'萧绎之子。禅让陈霸先，南梁亡。',e:'🏳️'},
+// ============ 南陈 (557-589) 5帝 ============
+{d:'nanbei',n:'霸先',t:'陈武帝陈霸先',r:'557-559',desc:'南陈开国皇帝。寒门出身，平定侯景之乱有功。',e:'👑'},
+{d:'nanbei',n:'蒨',t:'陈文帝陈蒨',r:'559-566',desc:'陈霸先之侄。整顿吏治，恢复经济。',e:'🌟'},
+{d:'nanbei',n:'伯宗',t:'陈废帝陈伯宗',r:'566-568',desc:'陈蒨之子。被叔父陈顼废黜。',e:'🗑️'},
+{d:'nanbei',n:'顼',t:'陈宣帝陈顼',r:'568-582',desc:'陈蒨之弟。北伐北齐，收复淮南。',e:'⚔️'},
+{d:'nanbei',n:'叔宝',t:'陈后主陈叔宝',r:'582-589',desc:'末代皇帝。荒淫无度，玉树后庭花。隋灭陈，南北朝结束。',e:'💀'},
+// ============ 北魏 (386-534) 14帝 ============
+{d:'nanbei',n:'珪',t:'北魏道武帝拓跋珪',r:'386-409',desc:'北魏开国皇帝。参合陂之战大败后燕，定都平城。',e:'👑'},
+{d:'nanbei',n:'嗣',t:'北魏明元帝拓跋嗣',r:'409-423',desc:'拓跋珪之子。攻取刘宋河南之地。',e:'⚔️'},
+{d:'nanbei',n:'焘',t:'北魏太武帝拓跋焘',r:'423-452',desc:'统一北方。灭胡夏、北燕、北凉。灭佛运动。',e:'⚔️'},
+{d:'nanbei',n:'余',t:'南安王拓跋余',r:'452',desc:'拓跋焘之子。在位仅数月被宦官所杀。',e:'💀'},
+{d:'nanbei',n:'濬',t:'北魏文成帝拓跋濬',r:'452-465',desc:'拓跋焘之孙。恢复佛教，开凿云冈石窟。',e:'🛕'},
+{d:'nanbei',n:'弘',t:'北魏献文帝拓跋弘',r:'465-471',desc:'拓跋濬之子。冯太后临朝，后禅位孝文帝。',e:'🔄'},
+{d:'nanbei',n:'宏',t:'北魏孝文帝拓跋宏',r:'471-499',desc:'迁都洛阳，推行汉化改革：禁胡服、断北语、改汉姓。民族大融合。',e:'🏗️'},
+{d:'nanbei',n:'恪',t:'北魏宣武帝元恪',r:'499-515',desc:'拓跋宏之子。北魏由盛转衰。',e:'📉'},
+{d:'nanbei',n:'诩',t:'北魏孝明帝元诩',r:'515-528',desc:'元恪之子。胡太后临朝，六镇起义。被胡太后毒杀。',e:'💀'},
+{d:'nanbei',n:'姑娘',t:'北魏幼主元姑娘',r:'528',desc:'元诩之女。胡太后伪称皇子立为帝，仅一天即被废。',e:'👶'},
+{d:'nanbei',n:'子攸',t:'北魏孝庄帝元子攸',r:'528-530',desc:'拓跋宏之侄。尔朱荣所立。诱杀尔朱荣，后被尔朱兆缢杀。',e:'💀'},
+{d:'nanbei',n:'恭',t:'北魏节闵帝元恭',r:'531-532',desc:'拓跋宏之侄。被尔朱世隆所立，后被高欢废杀。',e:'🗑️'},
+{d:'nanbei',n:'朗',t:'北魏安定王元朗',r:'531-532',desc:'高欢所立傀儡，后被废杀。',e:'🎭'},
+{d:'nanbei',n:'脩',t:'北魏孝武帝元脩',r:'532-534',desc:'高欢所立。后投奔宇文泰，北魏分裂为东魏、西魏。',e:'✂️'},
+// ============ 东魏 (534-550) 西魏 (535-557) ============
+{d:'nanbei',n:'善见',t:'东魏孝静帝元善见',r:'534-550',desc:'高欢所立傀儡。禅让高洋，东魏亡，北齐建立。',e:'🎭'},
+{d:'nanbei',n:'宝炬',t:'西魏文帝元宝炬',r:'535-551',desc:'宇文泰所立傀儡。西魏开国皇帝。',e:'🎭'},
+{d:'nanbei',n:'钦',t:'西魏废帝元钦',r:'551-554',desc:'元宝炬之子。被宇文泰废杀。',e:'💀'},
+{d:'nanbei',n:'廓',t:'西魏恭帝拓跋廓',r:'554-556',desc:'元钦之弟。禅让宇文觉，西魏亡，北周建立。',e:'🏳️'},
+// ============ 北齐 (550-577) 北周 (557-581) ============
+{d:'nanbei',n:'洋',t:'北齐文宣帝高洋',r:'550-559',desc:'北齐开国皇帝。初期励精图治，后期酗酒暴虐。',e:'👑'},
+{d:'nanbei',n:'殷',t:'北齐废帝高殷',r:'559-560',desc:'高洋之子。被叔父高演废杀。',e:'💀'},
+{d:'nanbei',n:'演',t:'北齐孝昭帝高演',r:'560-561',desc:'高洋之弟。在位短暂，病危时传位其弟高湛。',e:'⏳'},
+{d:'nanbei',n:'湛',t:'北齐武成帝高湛',r:'561-565',desc:'高演之弟。宠幸和士开，禅位太子。',e:'🔄'},
+{d:'nanbei',n:'纬',t:'北齐后主高纬',r:'565-577',desc:'高湛之子。荒淫无道，宠冯小怜。北齐被北周所灭。',e:'💀'},
+{d:'nanbei',n:'恒',t:'北齐幼主高恒',r:'577',desc:'高纬之子。即位仅数日，被北周俘虏。',e:'👶'},
+{d:'nanbei',n:'觉',t:'北周孝闵帝宇文觉',r:'557',desc:'宇文泰之子。北周开国皇帝，被堂兄宇文护废杀。',e:'💀'},
+{d:'nanbei',n:'毓',t:'北周明帝宇文毓',r:'557-560',desc:'宇文泰之子。被宇文护毒杀。',e:'💀'},
+{d:'nanbei',n:'邕',t:'北周武帝宇文邕',r:'560-578',desc:'宇文泰之子。诛杀宇文护亲政，灭北齐统一北方。灭佛。',e:'⚔️'},
+{d:'nanbei',n:'赟',t:'北周宣帝宇文赟',r:'578-579',desc:'宇文邕之子。荒淫残暴，五位皇后并立，禅位太子。',e:'🤡'},
+{d:'nanbei',n:'阐',t:'北周静帝宇文阐',r:'579-581',desc:'宇文赟之子。禅让外戚杨坚，北周亡。',e:'🏳️'},
+// ============ 隋朝 (581-618) 4帝 ============
+{d:'sui',n:'坚',t:'隋文帝杨坚',r:'581-604',desc:'结束三百年分裂统一全国。开皇之治，创立三省六部制和科举。',e:'👑'},
+{d:'sui',n:'广',t:'隋炀帝杨广',r:'604-618',desc:'开凿大运河，三征高句丽，营建东都。劳民伤财，农民起义爆发。',e:'💀'},
+{d:'sui',n:'侑',t:'隋恭帝杨侑',r:'617-618',desc:'炀帝之孙。李渊攻入长安立其为帝。禅让李渊。',e:'🏳️'},
+{d:'sui',n:'侗',t:'隋恭帝杨侗',r:'618-619',desc:'炀帝之孙。王世充在东都洛阳所立，后被王世充杀害。',e:'💀'},
+// ============ 唐朝 (618-907) 22帝 ============
+{d:'tang',n:'渊',t:'唐高祖李渊',r:'618-626',desc:'唐朝开国皇帝。晋阳起兵，平定群雄。玄武门之变后退位。',e:'👑'},
+{d:'tang',n:'世民',t:'唐太宗李世民',r:'626-649',desc:'贞观之治。虚心纳谏，天可汗。千古一帝。',e:'🌟',era:'贞观'},
+{d:'tang',n:'治',t:'唐高宗李治',r:'649-683',desc:'太宗之子。永徽之治。武则天开始掌权。',e:'🏛️'},
+{d:'tang',n:'显',t:'唐中宗李显',r:'684,705-710',desc:'高宗之子。被武则天废黜，二十年后复位。被韦后毒杀。',e:'🔄'},
+{d:'tang',n:'旦',t:'唐睿宗李旦',r:'684-690,710-712',desc:'高宗之子。两次即位两次禅让。',e:'🔄'},
+{d:'tang',n:'媚娘',t:'武则天（武曌）',r:'690-705',desc:'中国唯一女皇帝。改国号为周。完善科举，破格用人。',e:'👸',era:'天授'},
+{d:'tang',n:'重茂',t:'唐殇帝李重茂',r:'710',desc:'中宗之子。即位不足一月被太平公主等废黜。',e:'👶'},
+{d:'tang',n:'隆基',t:'唐玄宗李隆基',r:'712-756',desc:'开元盛世→安史之乱。在位44年。与杨贵妃的爱情千古流传。',e:'🌸',era:'开元'},
+{d:'tang',n:'亨',t:'唐肃宗李亨',r:'756-762',desc:'玄宗之子。安史之乱中即位，收复长安洛阳。',e:'⚔️'},
+{d:'tang',n:'豫',t:'唐代宗李豫',r:'762-779',desc:'肃宗之子。平定安史之乱。吐蕃入侵长安。',e:'🛡️'},
+{d:'tang',n:'适',t:'唐德宗李适',r:'779-805',desc:'代宗之子。两税法改革。泾原兵变。',e:'📜'},
+{d:'tang',n:'诵',t:'唐顺宗李诵',r:'805',desc:'德宗之子。永贞革新，在位仅半年被迫禅让。',e:'⏳'},
+{d:'tang',n:'纯',t:'唐宪宗李纯',r:'805-820',desc:'顺宗之子。元和中兴。平定藩镇。晚年服丹药暴卒。',e:'🌟'},
+{d:'tang',n:'恒',t:'唐穆宗李恒',r:'820-824',desc:'宪宗之子。游乐无度。藩镇复叛。',e:'🎮'},
+{d:'tang',n:'湛',t:'唐敬宗李湛',r:'824-827',desc:'穆宗之子。沉迷马球，被宦官杀害，年仅18岁。',e:'💀'},
+{d:'tang',n:'昂',t:'唐文宗李昂',r:'827-840',desc:'穆宗之子。甘露之变失败，被宦官软禁抑郁而死。',e:'🔒'},
+{d:'tang',n:'炎',t:'唐武宗李炎',r:'840-846',desc:'穆宗之子。会昌中兴。灭佛运动。',e:'⚔️'},
+{d:'tang',n:'忱',t:'唐宣宗李忱',r:'846-859',desc:'宪宗之子。大中之治。"小太宗"。唐朝最后的中兴。',e:'🌟'},
+{d:'tang',n:'漼',t:'唐懿宗李漼',r:'859-873',desc:'宣宗之子。骄奢淫逸。裘甫起义、庞勋起义。',e:'📉'},
+{d:'tang',n:'儇',t:'唐僖宗李儇',r:'873-888',desc:'懿宗之子。黄巢起义攻破长安。',e:'🔥'},
+{d:'tang',n:'晔',t:'唐昭宗李晔',r:'888-904',desc:'懿宗之子。被朱温挟持，迁都洛阳后被弑。',e:'💀'},
+{d:'tang',n:'柷',t:'唐哀帝李柷',r:'904-907',desc:'昭宗之子。朱温所立傀儡。禅让朱温，唐朝亡。',e:'💀'},
+// ============ 五代 (907-960) 主要13帝 ============
+{d:'wudai',n:'温',t:'后梁太祖朱温',r:'907-912',desc:'原黄巢部将，降唐后篡唐建梁。被亲子朱友珪所杀。',e:'💀'},
+{d:'wudai',n:'存勖',t:'后唐庄宗李存勖',r:'923-926',desc:'灭后梁建后唐。宠信伶人，兴教门之变被杀。',e:'🎭'},
+{d:'wudai',n:'嗣源',t:'后唐明宗李嗣源',r:'926-933',desc:'李存勖养子。在位七年，五代少有的小康时期。',e:'🌟'},
+{d:'wudai',n:'从珂',t:'后唐末帝李从珂',r:'934-936',desc:'李嗣源养子。石敬瑭引契丹兵灭后唐，自焚而死。',e:'💀'},
+{d:'wudai',n:'敬瑭',t:'后晋高祖石敬瑭',r:'936-942',desc:'割让燕云十六州给契丹，自称"儿皇帝"。',e:'😔'},
+{d:'wudai',n:'重贵',t:'后晋出帝石重贵',r:'942-947',desc:'石敬瑭之侄。力抗契丹失败，后晋亡，被掳北迁。',e:'⛓️'},
+{d:'wudai',n:'知远',t:'后汉高祖刘知远',r:'947-948',desc:'原后晋大将。契丹北撤后称帝建后汉。在位仅一年。',e:'👑'},
+{d:'wudai',n:'承祐',t:'后汉隐帝刘承祐',r:'948-950',desc:'刘知远之子。猜忌大臣引发郭威兵变，被杀。',e:'💀'},
+{d:'wudai',n:'威',t:'后周太祖郭威',r:'951-954',desc:'灭后汉建后周。节俭爱民，废除苛捐杂税。',e:'👑'},
+{d:'wudai',n:'荣',t:'后周世宗柴荣',r:'954-959',desc:'郭威养子。五代最杰出的君主。北伐契丹。为北宋统一奠基。',e:'🌟'},
+{d:'wudai',n:'宗训',t:'后周恭帝柴宗训',r:'959-960',desc:'柴荣之子。陈桥兵变，禅让赵匡胤。后周亡。',e:'🏳️'},
+// ============ 北宋 (960-1127) 9帝 ============
+{d:'song',n:'匡胤',t:'宋太祖赵匡胤',r:'960-976',desc:'陈桥兵变黄袍加身。建立宋朝，杯酒释兵权。统一南方。',e:'👑',era:'建隆'},
+{d:'song',n:'光义',t:'宋太宗赵光义',r:'976-997',desc:'匡胤之弟。烛影斧声。灭北汉统一中原。高粱河之战败于辽。',e:'⚔️'},
+{d:'song',n:'恒',t:'宋真宗赵恒',r:'997-1022',desc:'太宗之子。澶渊之盟以岁币换和平。泰山封禅。',e:'📜'},
+{d:'song',n:'祯',t:'宋仁宗赵祯',r:'1022-1063',desc:'真宗之子。在位42年。包拯、范仲淹、欧阳修等名臣辈出。文化鼎盛。',e:'🌟'},
+{d:'song',n:'曙',t:'宋英宗赵曙',r:'1063-1067',desc:'仁宗养子。在位短暂。濮议之争。',e:'⏳'},
+{d:'song',n:'顼',t:'宋神宗赵顼',r:'1067-1085',desc:'英宗之子。熙宁变法（王安石变法）。元丰改制。',e:'📜'},
+{d:'song',n:'煦',t:'宋哲宗赵煦',r:'1085-1100',desc:'神宗之子。高太后听政废新法，亲政后恢复新法。',e:'🔄'},
+{d:'song',n:'佶',t:'宋徽宗赵佶',r:'1100-1126',desc:'艺术天才：瘦金体、花鸟画。但治国无能。靖康之耻被金俘虏。',e:'🎨'},
+{d:'song',n:'桓',t:'宋钦宗赵桓',r:'1126-1127',desc:'徽宗之子。靖康之变，与父一同被掳北上。北宋亡。',e:'💀'},
+// ============ 南宋 (1127-1279) 9帝 ============
+{d:'song',n:'构',t:'宋高宗赵构',r:'1127-1162',desc:'徽宗之子。建立南宋，杀害岳飞，绍兴和议，偏安江南。',e:'🏃'},
+{d:'song',n:'昚',t:'宋孝宗赵昚',r:'1162-1189',desc:'太祖七世孙。为岳飞平反。乾淳之治。南宋最好的时代。',e:'🌟'},
+{d:'song',n:'惇',t:'宋光宗赵惇',r:'1189-1194',desc:'孝宗之子。患有精神病，被迫禅位。',e:'🤒'},
+{d:'song',n:'扩',t:'宋宁宗赵扩',r:'1194-1224',desc:'光宗之子。韩侂胄开禧北伐失败。史弥远专权。',e:'⚔️'},
+{d:'song',n:'昀',t:'宋理宗赵昀',r:'1224-1264',desc:'太祖十世孙。联蒙灭金。端平入洛失败。蒙古开始南侵。',e:'👀'},
+{d:'song',n:'禥',t:'宋度宗赵禥',r:'1264-1274',desc:'理宗之侄。贾似道专权。襄阳被围六年。',e:'😔'},
+{d:'song',n:'㬎',t:'宋恭帝赵㬎',r:'1274-1276',desc:'度宗之子。四岁即位。元军攻破临安，被掳北迁。',e:'👶'},
+{d:'song',n:'昰',t:'宋端宗赵昰',r:'1276-1278',desc:'度宗之子。在福州即位，流亡海上，病逝于广东。',e:'🏝️'},
+{d:'song',n:'昺',t:'宋末帝赵昺',r:'1278-1279',desc:'度宗之子。崖山海战，陆秀夫负帝投海。宋朝亡。',e:'💀'},
+// ============ 辽朝 (907-1125) 9帝 ============
+{d:'song',n:'阿保机',t:'辽太祖耶律阿保机',r:'907-926',desc:'契丹族。统一契丹各部建立辽朝。创制契丹文字。',e:'👑'},
+{d:'song',n:'德光',t:'辽太宗耶律德光',r:'927-947',desc:'阿保机之子。取得燕云十六州。灭后晋，改国号为大辽。',e:'⚔️'},
+{d:'song',n:'阮',t:'辽世宗耶律阮',r:'947-951',desc:'耶律德光之侄。被耶律察割所杀。',e:'💀'},
+{d:'song',n:'璟',t:'辽穆宗耶律璟',r:'951-969',desc:'耶律德光之子。嗜酒昏聩，被近侍所杀。',e:'🍷'},
+{d:'song',n:'贤',t:'辽景宗耶律贤',r:'969-982',desc:'耶律阮之子。萧太后辅政。开始中兴。',e:'🌟'},
+{d:'song',n:'隆绪',t:'辽圣宗耶律隆绪',r:'982-1031',desc:'耶律贤之子。辽朝极盛。澶渊之盟。',e:'🌟'},
+{d:'song',n:'宗真',t:'辽兴宗耶律宗真',r:'1031-1055',desc:'耶律隆绪之子。对宋索要关南地，庆历增币。',e:'📜'},
+{d:'song',n:'洪基',t:'辽道宗耶律洪基',r:'1055-1101',desc:'耶律宗真之子。崇信佛教。耶律乙辛专权。',e:'🛕'},
+{d:'song',n:'延禧',t:'辽天祚帝耶律延禧',r:'1101-1125',desc:'末代皇帝。女真完颜阿骨打起兵，辽亡。被金俘虏。',e:'💀'},
+// ============ 金朝 (1115-1234) 10帝 ============
+{d:'song',n:'阿骨打',t:'金太祖完颜阿骨打',r:'1115-1123',desc:'女真族。起兵反辽建立金朝。',e:'👑'},
+{d:'song',n:'晟',t:'金太宗完颜晟',r:'1123-1135',desc:'阿骨打之弟。灭辽灭北宋。靖康之耻。',e:'⚔️'},
+{d:'song',n:'亶',t:'金熙宗完颜亶',r:'1135-1149',desc:'阿骨打之孙。推行汉制。被完颜亮所杀。',e:'💀'},
+{d:'song',n:'亮',t:'海陵王完颜亮',r:'1149-1161',desc:'弑君篡位。迁都燕京。大举伐宋，兵变被杀。',e:'💀'},
+{d:'song',n:'雍',t:'金世宗完颜雍',r:'1161-1189',desc:'阿骨打之孙。"小尧舜"。大定之治。金朝最繁荣时期。',e:'🌟'},
+{d:'song',n:'璟',t:'金章宗完颜璟',r:'1189-1208',desc:'完颜雍之孙。金朝文化鼎盛。蒙古开始崛起。',e:'📚'},
+{d:'song',n:'永济',t:'卫绍王完颜永济',r:'1208-1213',desc:'完颜雍之子。蒙古大举入侵，被胡沙虎所杀。',e:'💀'},
+{d:'song',n:'珣',t:'金宣宗完颜珣',r:'1213-1223',desc:'完颜璟之兄。南迁汴京。四面楚歌。',e:'🚚'},
+{d:'song',n:'守绪',t:'金哀宗完颜守绪',r:'1223-1234',desc:'完颜珣之子。蒙古灭金，自缢而死。金亡。',e:'💀'},
+{d:'song',n:'承麟',t:'金末帝完颜承麟',r:'1234',desc:'末代皇帝。即位当天城破被杀，在位不足一天。',e:'💀'},
+// ============ 元朝 (1271-1368) 15帝 ============
+{d:'yuan',n:'铁木真',t:'元太祖成吉思汗',r:'1206-1227',desc:'统一蒙古各部。建立大蒙古国。西征花剌子模。世界最大帝国。',e:'🐎'},
+{d:'yuan',n:'窝阔台',t:'元太宗窝阔台',r:'1229-1241',desc:'铁木真之子。灭金。长子西征。',e:'⚔️'},
+{d:'yuan',n:'贵由',t:'元定宗贵由',r:'1246-1248',desc:'窝阔台之子。在位短暂。',e:'⏳'},
+{d:'yuan',n:'蒙哥',t:'元宪宗蒙哥',r:'1251-1259',desc:'铁木真之孙。命忽必烈征大理、旭烈兀西征。攻宋时战死。',e:'⚔️'},
+{d:'yuan',n:'忽必烈',t:'元世祖忽必烈',r:'1271-1294',desc:'建立元朝，定都大都。灭南宋统一全国。马可波罗来华。',e:'👑'},
+{d:'yuan',n:'铁穆耳',t:'元成宗铁穆耳',r:'1294-1307',desc:'忽必烈之孙。维持元朝稳定。',e:'🛡️'},
+{d:'yuan',n:'海山',t:'元武宗海山',r:'1307-1311',desc:'铁穆耳之侄。滥赏导致财政困难。',e:'💰'},
+{d:'yuan',n:'爱育黎拔力八达',t:'元仁宗',r:'1311-1320',desc:'海山之弟。恢复科举。以儒治国。',e:'📚'},
+{d:'yuan',n:'硕德八剌',t:'元英宗',r:'1320-1323',desc:'仁宗之子。新政改革，南坡之变被权臣弑杀。',e:'💀'},
+{d:'yuan',n:'也孙铁木儿',t:'泰定帝',r:'1323-1328',desc:'英宗堂叔。在位五年。',e:'🛡️'},
+{d:'yuan',n:'阿速吉八',t:'天顺帝',r:'1328',desc:'泰定帝之子。争夺皇位失败，不知所踪。',e:'👶'},
+{d:'yuan',n:'图帖睦尔',t:'元文宗',r:'1328-1332',desc:'武宗之子。两次即位。大兴文治。',e:'📚'},
+{d:'yuan',n:'和世㻋',t:'元明宗',r:'1329',desc:'文宗之兄。即位仅数月被毒杀。',e:'💀'},
+{d:'yuan',n:'懿璘质班',t:'元宁宗',r:'1332',desc:'明宗之子。七岁即位，仅43天病故。',e:'👶'},
+{d:'yuan',n:'妥懽帖睦尔',t:'元顺帝',r:'1333-1368',desc:'明宗之子。元末农民起义。朱元璋北伐，元廷北迁。元亡。',e:'💀'},
+// ============ 明朝 (1368-1644) 16帝 ============
+{d:'ming',n:'元璋',t:'明太祖朱元璋',r:'1368-1398',desc:'布衣皇帝。驱逐蒙元，恢复中华。洪武之治。设立锦衣卫。',e:'👑',era:'洪武'},
+{d:'ming',n:'允炆',t:'明惠帝朱允炆（建文）',r:'1398-1402',desc:'朱元璋之孙。建文削藩。靖难之役中被推翻，下落不明。',e:'❓',era:'建文'},
+{d:'ming',n:'棣',t:'明成祖朱棣（永乐）',r:'1402-1424',desc:'靖难夺位。迁都北京。郑和下西洋。编纂《永乐大典》。',e:'🚢',era:'永乐'},
+{d:'ming',n:'高炽',t:'明仁宗朱高炽',r:'1424-1425',desc:'朱棣之子。在位仅十月。"仁宣之治"开端。',e:'⏳',era:'洪熙'},
+{d:'ming',n:'瞻基',t:'明宣宗朱瞻基',r:'1425-1435',desc:'朱高炽之子。仁宣之治。艺术修养极高。',e:'🌟',era:'宣德'},
+{d:'ming',n:'祁镇',t:'明英宗朱祁镇',r:'1435-1449,1457-1464',desc:'朱瞻基之子。土木堡之变被瓦剌俘虏。夺门之变复位。',e:'🔄',era:'正统'},
+{d:'ming',n:'祁钰',t:'明代宗朱祁钰（景泰）',r:'1449-1457',desc:'朱瞻基之子。北京保卫战。英宗复辟后被废。',e:'🛡️',era:'景泰'},
+{d:'ming',n:'见深',t:'明宪宗朱见深',r:'1464-1487',desc:'朱祁镇之子。宠万贵妃。设置西厂。',e:'🏛️',era:'成化'},
+{d:'ming',n:'祐樘',t:'明孝宗朱祐樘',r:'1487-1505',desc:'朱见深之子。弘治中兴。一夫一妻制皇帝。',e:'🌟',era:'弘治'},
+{d:'ming',n:'厚照',t:'明武宗朱厚照',r:'1505-1521',desc:'朱祐樘之子。荒诞不经，自封"威武大将军"。',e:'⚔️',era:'正德'},
+{d:'ming',n:'厚熜',t:'明世宗朱厚熜（嘉靖）',r:'1521-1567',desc:'朱厚照堂弟。大礼议。嘉靖中兴后怠政。严嵩专权。',e:'🧪',era:'嘉靖'},
+{d:'ming',n:'载坖',t:'明穆宗朱载坖（隆庆）',r:'1567-1572',desc:'朱厚熜之子。隆庆开关。开放海禁。',e:'🚢',era:'隆庆'},
+{d:'ming',n:'翊钧',t:'明神宗朱翊钧（万历）',r:'1572-1620',desc:'朱载坖之子。张居正改革。后期怠政。在位48年最长。',e:'💤',era:'万历'},
+{d:'ming',n:'常洛',t:'明光宗朱常洛（泰昌）',r:'1620',desc:'朱翊钧之子。即位仅一月，红丸案暴毙。',e:'💊',era:'泰昌'},
+{d:'ming',n:'由校',t:'明熹宗朱由校（天启）',r:'1620-1627',desc:'朱常洛之子。木匠皇帝。魏忠贤专权。',e:'🔨',era:'天启'},
+{d:'ming',n:'由检',t:'明思宗朱由检（崇祯）',r:'1627-1644',desc:'朱由校之弟。勤政但无力回天。李自成破北京，自缢煤山。明亡。',e:'💀',era:'崇祯'},
+// ============ 清朝 (1644-1912) 12帝 ============
+{d:'qing',n:'努尔哈赤',t:'清太祖努尔哈赤',r:'1616-1626',desc:'建州女真。统一女真各部，建立后金。萨尔浒之战大败明军。',e:'👑',era:'天命'},
+{d:'qing',n:'皇太极',t:'清太宗皇太极',r:'1626-1643',desc:'努尔哈赤之子。改国号为清。松锦之战大败明军。',e:'⚔️',era:'天聪'},
+{d:'qing',n:'福临',t:'清世祖顺治帝',r:'1643-1661',desc:'皇太极之子。清军入关定都北京。多尔衮摄政。',e:'🚪',era:'顺治'},
+{d:'qing',n:'玄烨',t:'清圣祖康熙帝',r:'1661-1722',desc:'擒鳌拜、平三藩、收台湾、征噶尔丹。在位61年。康乾盛世。',e:'👑',era:'康熙'},
+{d:'qing',n:'胤禛',t:'清世宗雍正帝',r:'1722-1735',desc:'铁腕改革。整顿吏治。设立军机处。摊丁入亩。',e:'⚖️',era:'雍正'},
+{d:'qing',n:'弘历',t:'清高宗乾隆帝',r:'1735-1796',desc:'康乾盛世顶峰。十全武功。修《四库全书》。后期吏治腐败。',e:'🏔️',era:'乾隆'},
+{d:'qing',n:'颙琰',t:'清仁宗嘉庆帝',r:'1796-1820',desc:'弘历之子。白莲教起义。天理教攻入皇宫。清朝开始衰落。',e:'📉',era:'嘉庆'},
+{d:'qing',n:'旻宁',t:'清宣宗道光帝',r:'1820-1850',desc:'嘉庆之子。鸦片战争。《南京条约》。中国开始沦为半殖民地。',e:'😔',era:'道光'},
+{d:'qing',n:'奕詝',t:'清文宗咸丰帝',r:'1850-1861',desc:'道光之子。太平天国。第二次鸦片战争。英法联军火烧圆明园。',e:'🔥',era:'咸丰'},
+{d:'qing',n:'载淳',t:'清穆宗同治帝',r:'1861-1874',desc:'咸丰之子。慈禧太后垂帘听政。洋务运动。',e:'👶',era:'同治'},
+{d:'qing',n:'载湉',t:'清德宗光绪帝',r:'1874-1908',desc:'慈禧外甥。戊戌变法失败被囚瀛台。甲午战败。',e:'🔒',era:'光绪'},
+{d:'qing',n:'溥仪',t:'清逊帝宣统帝',r:'1908-1912',desc:'中国末代皇帝。三岁即位。辛亥革命后退位。',e:'💀',era:'宣统'},
+];
+
+// ================================================================
+let activeDynasty = 'all';
+let searchQuery = '';
+
+const $=s=>document.querySelector(s);
+const $$=s=>document.querySelectorAll(s);
+
+function renderStats(){
+  const total = emperors.length;
+  const dynCount = dynasties.length;
+  const eraSpan = '前2070 - 1912';
+  $('#statsBar').innerHTML = `
+    <div class="stat-badge"><div class="num">${total}</div><div class="lbl">收录帝王</div></div>
+    <div class="stat-badge"><div class="num">${dynCount}</div><div class="lbl">朝代数量</div></div>
+    <div class="stat-badge"><div class="num">${eraSpan}</div><div class="lbl">跨越时间</div></div>
+    <div class="stat-badge"><div class="num">约4000年</div><div class="lbl">华夏文明</div></div>
+  `;
+}
+
+function renderDynastyChips(){
+  const chips = [{id:'all',name:'🏛️ 全部'}].concat(dynasties.map(d=>({id:d.id,name:d.name})));
+  $('#dynastyScroll').innerHTML = chips.map(c=>
+    `<button class="dynasty-chip${c.id===activeDynasty?' active':''}" data-d="${c.id}">${c.name}</button>`
+  ).join('');
+}
+
+function filterEmperors(){
+  let list = emperors;
+  if(activeDynasty !== 'all') list = list.filter(e=>e.d===activeDynasty);
+  if(searchQuery) {
+    const q = searchQuery.toLowerCase();
+    list = list.filter(e=>
+      e.n.includes(q) || e.t.includes(q) || e.era.includes(q) ||
+      e.desc.includes(q) || (dynasties.find(d=>d.id===e.d)?.name||'').includes(q)
+    );
+  }
+  return list;
+}
+
+function renderCards(){
+  const list = filterEmperors();
+  const grid = $('#emperorGrid');
+  const empty = $('#emptyState');
+  if(!list.length){ grid.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  const dynMap = {};
+  dynasties.forEach(d=>dynMap[d.id]=d.name);
+  grid.innerHTML = list.map((e,i)=>{
+    const dynName = dynMap[e.d]||e.d;
+    return `
+    <div class="emperor-card" data-key="${e.d}-${e.n}" style="animation-delay:${(i%20)*0.02}s">
+      <div class="emp-avatar">${e.e}</div>
+      <div class="emp-info">
+        <div class="emp-name">${e.t}</div>
+        <div class="emp-title">原名：${e.n}${e.era?'  ·  '+e.era:''}</div>
+        <div class="emp-reign">在位：${e.r}</div>
+        <div class="emp-dynasty">${dynName}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  grid.querySelectorAll('.emperor-card').forEach((card,i)=>{
+    card.addEventListener('click',()=>{ showModal(list[i]); });
+  });
+}
+
+function showModal(emp){
+  const dyn = dynasties.find(d=>d.id===emp.d);
+  $('#modalContent').innerHTML = `
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h2>${emp.e} ${emp.t}</h2>
+    <div class="dynasty-tag">${dyn?.name||emp.d} · ${dyn?.period||''}</div>
+    <div class="info-row"><span class="label">原名</span><span class="value">${emp.n}</span></div>
+    <div class="info-row"><span class="label">在位</span><span class="value">${emp.r}</span></div>
+    ${emp.era?`<div class="info-row"><span class="label">年号</span><span class="value">${emp.era}</span></div>`:''}
+    <div class="desc">${emp.desc}</div>
+  `;
+  $('#modalOverlay').classList.add('show');
+}
+function closeModal(){ $('#modalOverlay').classList.remove('show'); }
+$('#modalOverlay').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+
+$('#dynastyScroll').addEventListener('click',e=>{
+  const chip = e.target.closest('.dynasty-chip');
+  if(!chip)return;
+  activeDynasty = chip.dataset.d;
+  renderDynastyChips();
+  renderCards();
+});
+
+$('#searchInput').addEventListener('input',function(){
+  searchQuery = this.value.trim();
+  renderCards();
+});
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape') closeModal();
+  if(e.ctrlKey && e.key==='k'){e.preventDefault();$('#searchInput').focus();}
+});
+
+renderStats();
+renderDynastyChips();
+renderCards();
+</script>
+</body>
+</html>
